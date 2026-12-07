@@ -5,6 +5,17 @@ Verzování dle [semver](https://semver.org/):
 - **minor** (`0.x.0`): nová funkce / sub-skill / command zachovávající stávající workflow
 - **major** (`x.0.0`): breaking change ve workflow nebo schema (např. přesun template do DB)
 
+## 2.3.0 - 2026-12-07
+
+### Added
+
+- **`skills/rocni-vyuctovani/scripts/drive_link.py`** - z cesty k souboru udělá `documentRef`. Soubor, který zná Google Drive for desktop, dostane přímý odkaz na Drive, takže doklad jde otevřít z webu i z jiného počítače. Funguje pro připojený "My Drive" i pro složky synchronizované do "Computers". Ostatní soubory zůstanou jako absolutní cesta. Nepotřebuje síť ani přihlášení.
+- **`skills/rocni-vyuctovani/SKILL.md`** - sekce Doklady: kdy skript spustit, jak s ním počítat při kontrole duplicit a jak na žádost převést staré doklady s cestou na odkazy. Převod umí i evidenční listy přes nový nástroj `property_tariffs_update`.
+
+### Changed
+
+- **`skills/smlouvy/SKILL.md`** - nový krok 9: `documentRef` podepsané smlouvy nebo dodatku se bere ze skriptu `drive_link.py`.
+
 ## 2.2.0 - 2026-12-07
 
 ### Changed
