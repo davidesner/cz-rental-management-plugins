@@ -5,6 +5,13 @@ Verzování dle [semver](https://semver.org/):
 - **minor** (`0.x.0`): nová funkce / sub-skill / command zachovávající stávající workflow
 - **major** (`x.0.0`): breaking change ve workflow nebo schema (např. přesun template do DB)
 
+## 2.2.0 - 2026-12-07
+
+### Changed
+
+- **Plugin se přestěhoval do vlastního repozitáře `davidesner/cz-rental-management-plugins`** (složka `plugins/rental-management/`). Marketplace pro Claude i ChatGPT / Codex je teď kořen tohoto repa: `davidesner/cz-rental-management-plugins`. Konektor `/mcp` čte skilly odsud, takže merge skillu se u agentů projeví bez deploye aplikace a bez CI aplikace. Obsah skillů se nemění.
+- README: instalační příkazy, upload zipy (`dist/`) a lokální vývoj míří na nové repo.
+
 ## 2.1.1 - 2026-11-29
 
 ### Changed

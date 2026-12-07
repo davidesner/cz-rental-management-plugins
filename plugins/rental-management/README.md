@@ -18,7 +18,7 @@ Claude Desktop) i ChatGPT (desktop, Codex).
   složku s dokumenty, nebo přerovná existující
 
 Stejné skilly servíruje i samotný konektor: `/mcp` je čte z GitHubu (`main`, složka
-`agent-plugin/skills/`) a dává je agentům přes MCP skills extension a přes nástroje
+`plugins/rental-management/skills/` v repozitáři `davidesner/cz-rental-management-plugins`) a dává je agentům přes MCP skills extension a přes nástroje
 `list_skills` / `read_skill`. Klient bez pluginu (ChatGPT na webu, holý konektor v claude.ai)
 tak postup dostane taky; plugin je pořád pohodlnější cesta, protože skilly načte lokálně
 a přidá command.
@@ -27,21 +27,21 @@ a přidá command.
 
 ### Claude (Cowork, claude.ai, Claude Desktop)
 
-Customize → Plugins → **Add marketplace** → `davidesner/cz-rental-management`, pak u pluginu
+Customize → Plugins → **Add marketplace** → `davidesner/cz-rental-management-plugins`, pak u pluginu
 `rental-management` **Install**. Instalace se uloží k účtu, takže plugin je pak i v chatu a
 v Claude Code. Konektor se po instalaci nepřipojí sám: v pluginu otevři záložku
 **Connectors** a připoj `rental-management` (přihlášení do aplikace + **Povolit**).
 
-Alternativně upload balíčku `plugin-dist/rental-management-claude.zip` (postav ho
+Alternativně upload balíčku `dist/rental-management-claude.zip` (postav ho
 `./scripts/build-plugin.sh`) na stránce Plugins.
 
 ### Claude Code (jen lokálně)
 
 ```
-/plugin install rental-management --marketplace davidesner/cz-rental-management
+/plugin install rental-management --marketplace davidesner/cz-rental-management-plugins
 ```
 
-nebo `claude plugin marketplace add davidesner/cz-rental-management` a
+nebo `claude plugin marketplace add davidesner/cz-rental-management-plugins` a
 `claude plugin install rental-management@rental-management`. Takhle nainstalovaný plugin
 zůstane jen v Claude Code na tomhle stroji. Přihlášení ke konektoru: `/mcp`.
 
@@ -50,7 +50,7 @@ zůstane jen v Claude Code na tomhle stroji. Přihlášení ke konektoru: `/mcp`
 Repozitář je i marketplace pro ChatGPT / Codex (`.agents/plugins/marketplace.json`):
 
 ```bash
-codex plugin marketplace add davidesner/cz-rental-management
+codex plugin marketplace add davidesner/cz-rental-management-plugins
 ```
 
 pak nainstaluj plugin:
@@ -60,7 +60,7 @@ codex plugin add rental-management@rental-management
 ```
 
 Případně nahraj
-`plugin-dist/rental-management-chatgpt.zip`. Konektor je v pluginu přibalený (manifest
+`dist/rental-management-chatgpt.zip`. Konektor je v pluginu přibalený (manifest
 `.codex-plugin/plugin.json` s `mcpServers: "./.mcp.json"`), samostatný konektor v ChatGPT
 přidávat nemusíš. Přibalené MCP funguje jen v desktopové aplikaci; ve webovém ChatGPT
 přidej konektor ručně (Settings → Apps and Connectors → Developer mode → Create, URL
@@ -77,7 +77,7 @@ Konektor míří na hlavní nasazení. Pro vlastní instanci postav balíčky s 
 ### Lokální vývoj
 
 ```bash
-claude --plugin-dir /path/to/rental-management/agent-plugin
+claude --plugin-dir /path/to/cz-rental-management-plugins/plugins/rental-management
 ```
 
 ## První spuštění
@@ -118,9 +118,9 @@ Plugin nese postup, tvoje pracovní složka znalost, data a výstupy:
 | `.codex-plugin/plugin.json` | manifest pro ChatGPT / Codex (skills + přibalené MCP) |
 | `.mcp.json` | konektor (jen URL, žádný token) |
 | `skills/`, `commands/` | skilly a Claude command |
-| `../.claude-plugin/marketplace.json`, `../.agents/plugins/marketplace.json` | marketplaces v kořeni repa |
+| `../../.claude-plugin/marketplace.json`, `../../.agents/plugins/marketplace.json` | marketplaces v kořeni repa |
 
-Verze v obou manifestech musí sedět (`pnpm check:plugin-version`, hlídá CI).
+Verze v obou manifestech musí sedět a mít záznam v `CHANGELOG.md` (`node scripts/check-plugin-version.mjs`, hlídá CI).
 
 ## Update
 
@@ -137,5 +137,5 @@ claude mcp add --transport http --scope user rental-management https://<your-app
 
 Pro klienty bez remote MCP zůstává legacy stdio balíček
 [`@esnerda/cz-rental-management-mcp`](https://www.npmjs.com/package/@esnerda/cz-rental-management-mcp)
-spouštěný přes `npx` s API tokenem z `/settings/api-tokens` (viz README repozitáře).
+spouštěný přes `npx` s API tokenem z `/settings/api-tokens` (viz README aplikace, `davidesner/cz-rental-management`).
 Takový `.mcp.json` obsahuje token, nedávej ho do gitu.

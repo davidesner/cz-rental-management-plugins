@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      # Both manifests carry the same version, the CHANGELOG has its entry, both marketplaces list the plugin.
+      - name: Check plugin manifests
+        run: node scripts/check-plugin-version.mjs
+      # The arithmetic of the annual reconciliation PDF lives in this script, not in the model.
+      - name: Test the reconciliation PDF script
+        working-directory: plugins/rental-management/skills/rocni-vyuctovani/scripts
+        run: |
+          pip install --quiet reportlab
+          python -m unittest -v test_generate_reconciliation_pdf
+      - name: Build the upload zips
+        run: ./scripts/build-plugin.sh
