@@ -1,6 +1,6 @@
 ---
 name: init
-description: Založ nebo přerovnej pracovní složku pro správu nemovitostí — AGENTS.md, kostra složek per byt, ověří napojení na MCP backend. Aktivuj když user řekne "založ složku na byty", "nastav rental management", "přerovnej mi tyhle dokumenty" apod.
+description: Založ nebo přerovnej pracovní složku pro správu nemovitostí — AGENTS.md, kostra složek per byt, ověří napojení na MCP backend a volitelně nastaví sběr plateb z e-mailu. Aktivuj když user řekne "založ složku na byty", "nastav rental management", "přerovnej mi tyhle dokumenty" apod.
 ---
 
 # Init: pracovní složka pro správu nemovitostí
@@ -74,6 +74,7 @@ Prefix `_` znamená „meta, ne dokumenty" a řadí složku nahoru. `_agent/` m�
 
 4. **Napiš `AGENTS.md`** podle šablony níže.
 5. **Ověř napojení na MCP** (viz níže).
+6. **Nabídni sběr plateb z e-mailu** (viz níže). Je volitelný.
 
 ## Režim B — přerovnání existující složky
 
@@ -83,7 +84,8 @@ Prefix `_` znamená „meta, ne dokumenty" a řadí složku nahoru. `_agent/` m�
 4. **Nepřejmenovávej identifikátory od zdroje** — faktury a výpisy si nechávají jméno, které jim dal vystavovatel; parsery na ně můžou globovat. Popisně přejmenovávej jen neprůhledné názvy (`scan001.pdf`).
 5. **Napiš `AGENTS.md`.** Pokud se složky nejmenují jako slugy (běžné u existujícího archivu), zapiš do něj explicitní mapping — přejmenovávat není potřeba.
 6. **Ověř napojení na MCP** (viz níže).
-7. Na konci ukaž souhrn: co se přesunulo, co zůstalo nezařazené.
+7. **Nabídni sběr plateb z e-mailu** (viz níže). Je volitelný.
+8. Na konci ukaž souhrn: co se přesunulo, co zůstalo nezařazené.
 
 ## Šablona `AGENTS.md`
 
@@ -179,11 +181,72 @@ Vyber scope platný pro uživatele, ne pro složku.
 Po ručním napojení nech user klienta restartovat a ověř, že tooly odpovídají,
 třeba `properties_list`.
 
+## Sběr plateb z e-mailu (volitelné)
+
+Aplikace umí sama číst schránku, do které banka posílá oznámení o příchozích
+platbách. Z každého oznámení udělá transakci a podle párovacího pravidla smlouvy
+z ní rovnou udělá přijatou platbu. Uživatel pak platby nájemníků nemusí zadávat
+ručně ani nahrávat výpisy.
+
+Nabídni to až po ověření MCP. Když nechce, přeskoč to bez dalšího přemlouvání.
+
+### Jak to funguje
+
+- Integrace je IMAP přístup ke schránce plus filtr na odesílatele a předmět
+  oznámení. Aplikace se do schránky přihlašuje sama, jednou denně, a jde to
+  spustit i ručně.
+- Parser teď umí jen oznámení **Komerční banky** („Přijali jsme platbu").
+  Zeptej se, u které banky má uživatel účet, na který chodí nájem. U jiné banky
+  řekni na rovinu, že to zatím nepůjde, a krok přeskoč.
+- Banka musí oznámení o příchozích platbách posílat. Často se zapínají
+  v internetovém bankovnictví, a když je uživatel nemá, má je zapnout nejdřív.
+- Schránka nemusí být Gmail. Stačí jakákoli, která umí IMAP. Poskytovatelé
+  dnes běžně nepustí IMAP s běžným heslem a chtějí heslo pro aplikaci nebo
+  zapnutý IMAP v nastavení schránky. Jak to udělat u jeho poskytovatele, víš
+  nebo si dohledej, a uživatele tím proveď krok po kroku. Ideálně pomoz sám
+  v prohlížeči, pokud ho máš k dispozici: otevři nastavení schránky nebo
+  internetového bankovnictví, najdi správnou stránku a zapni, co jde. Přihlášení,
+  vygenerování hesla a jeho vložení do formuláře nech na uživateli, heslo nikdy
+  nečti ani nepiš ty.
+- Aplikace čte jednu složku schránky (výchozí `INBOX`). Vlastní složka jen pro
+  oznámení banky zrychlí sync, ale pak musí být ve formuláři nastavená právě ona.
+  Když filtr ve schránce zprávy přesouvá jinam, aplikace je nenajde. Ověř taky,
+  že je ta složka přes IMAP vůbec vidět, někteří poskytovatelé to umí vypnout.
+- Integraci smí spravovat jen vlastník organizace. Když tool vrátí `forbidden`,
+  řekni, že to musí nastavit vlastník.
+
+### Postup
+
+1. **Heslo nikdy nechtěj do chatu.** IMAP heslo se zadává jen ve webové
+   aplikaci, MCP ho záměrně nepřijímá. Když ho uživatel napíše do chatu sám,
+   nepoužij ho a doporuč mu ho u poskytovatele vyměnit.
+2. Pomoz uživateli zjistit IMAP server, port a přihlašovací jméno jeho
+   schránky a připravit heslo podle pravidel poskytovatele.
+3. Zavolej `bank_integrations_setup_url`. Odkaz vede rovnou na dialog nové
+   integrace v nastavení aplikace. Máš-li prohlížeč, otevři ho sám. Když narazíš
+   na přihlášení do aplikace, nech uživatele přihlásit se. Pak můžeš vyplnit
+   netajná pole (název, IMAP server, port, uživatel, složka), heslo do formuláře
+   vloží uživatel a uloží to on. Bez prohlížeče mu odkaz jen dej. Filtry
+   odesílatele a předmětu mají výchozí hodnoty pro KB a měnit je nemusí.
+4. Až řekne, že je hotovo, ověř to přes `bank_integrations_list` a spusť
+   `bank_integrations_sync`. První sync stáhne oznámení až 90 dní zpětně.
+5. Když sync selže, přečti `lastSyncError` a vysvětli, co znamená. Chyba
+   přihlášení skoro vždy znamená běžné heslo místo hesla pro aplikaci nebo
+   vypnutý IMAP. Chybu dešifrování hesla nebo změněné šablony e-mailu uživatel
+   sám nevyřeší, ta patří provozovateli aplikace.
+6. **Párovací pravidla.** Bez nich zůstanou transakce nespárované. Pro každou
+   aktivní smlouvu zkontroluj `payment_rule_get`. Kde pravidlo chybí, navrhni
+   ho podle toho, co o platbách víš (variabilní symbol, účet nájemce, rozsah
+   částky). Před `payment_rule_set` ho ukaž uživateli a počkej na potvrzení.
+7. Ukaž, co skončilo v `bank_transactions_list` s `pending: true`, a vysvětli,
+   že tam bude chodit to, co se samo nespárovalo.
+
 ## Na závěr
 
 Řekni user:
 
 - kde složka je a co v ní vzniklo
+- jestli běží sběr plateb z e-mailu, a pokud ne, že ho jde nastavit později
 - že vyúčtování spustí přes „spočítej vyúčtování <nemovitost>", smlouvy přes „vyrob dodatek" / „udělej smlouvu"
 - doporuč `brew install typst pandoc poppler`, pokud chce používat skill `smlouvy` (typst kompiluje, pandoc dělá DOCX→MD, poppler PDF preview)
 
