@@ -5,6 +5,12 @@ Verzování dle [semver](https://semver.org/):
 - **minor** (`0.x.0`): nová funkce / sub-skill / command zachovávající stávající workflow
 - **major** (`x.0.0`): breaking change ve workflow nebo schema (např. přesun template do DB)
 
+## 2.3.0 - 2026-12-07
+
+### Added
+
+- **`skills/init/SKILL.md`** - volitelný krok, který po ověření MCP provede uživatele nastavením sběru plateb z e-mailu (bankovní integrace přes IMAP). Popisuje princip a hranice: zatím jen oznámení KB, heslo se zadává jen ve webu, správná složka schránky, párovací pravidla na smlouvách. Návod pro konkrétního poskytovatele schránky záměrně neobsahuje, agent ho zná nebo si ho dohledá. S nastavením schránky, bankovních oznámení i formuláře v aplikaci má ideálně pomoct sám v prohlížeči. Přihlášení a heslo nechává na uživateli.
+
 ## 2.2.0 - 2026-12-07
 
 ### Changed
