@@ -159,6 +159,8 @@ Use case: user řekne "vyrob dodatek pro <property> s novým nájmem od 2026-07-
 
 8. **Save final** — zeptej se kam (default: `<složka>/najem/<rok>-<najemce>/`). Přesuň PDF + `.typ` source tam.
 
+9. **Doklad do MCP** - až uživatel přinese podepsané PDF, ulož ho vedle a jeho `documentRef` vyrob skriptem `drive_link.py` ze skillu `rocni-vyuctovani` (sekce Doklady). Výsledek dej do `contract_terms_add` nebo `contract_terms_update`. Soubor ve složce synchronizované s Google Drive dostane odkaz, který jde otevřít z webu.
+
 ---
 
 ## Reference: Typst boilerplate
