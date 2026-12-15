@@ -33,7 +33,8 @@
 //   Poslední dva se vypínají hodnotou `none`. Tvar viz lease-en.example.json.
 //
 //  Po podpisu zpět do MCP: contracts_create → contract_terms_add
-//  (source "initial", documentRef = cesta k PDF) → contract_utilities_add.
+//  (source "initial", documentRef z drive_link.py, viz rocni-vyuctovani)
+//  → contract_utilities_add.
 // ════════════════════════════════════════════════════════════════════════════
 
 #let vars = (

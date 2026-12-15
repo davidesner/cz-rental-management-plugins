@@ -69,6 +69,7 @@ Pokud skript neexistuje a potřebuješ matiku → napiš ho jako deterministick�
 ## Konvence (kam co dát)
 
 - `scripts/generate_reconciliation_pdf.py` — generic 5-stránkový PDF (souhrn + per-kind sheets + payment instruction), spouští se jako CLI z tohoto skillu — viz krok 10 workflow.
+- `scripts/drive_link.py` - z cesty k souboru udělá `documentRef` (odkaz na Google Drive, jinak cesta). Viz sekce Doklady.
 - `<složka>/_agent/README.md` — **povinné, vždy** — metodika (parsing notes, koncept pravidel). NE specifické sazby/jména/datumy — viz sekce výše.
 - `<složka>/_agent/*.py` — **pouze když je potřeba** (negeneruj prázdné placeholdery). Sazby a hodnoty čti z parametrů / MCP, nehardcoduj.
 - `<složka>/_agent/pdf-<rok>.json` — data pro PDF daného roku (hodnoty z MCP a podkladů, ne hardcoded sazby). Schema viz `scripts/example-pdf-data.json` v tomto skillu.
@@ -91,6 +92,7 @@ Pokud skript neexistuje a potřebuješ matiku → napiš ho jako deterministick�
      - `duplicates` = shoda podle smlouvy + částky + data, ale JINÉ `externalId` — tuhle platbu už zapsal jiný kanál (nejspíš aktivní bank integrace). `duplicates` a `existing` neplet dohromady, znamenají různé věci.
      - Import ze statementu tím nepřestává být správný krok — je teď navíc bezpečný, protože systém duplicitu odmítne místo aby ji založil znovu. Neruš tenhle krok, jen **řekni user, které řádky se přeskočily a proč** (že daná platba je už evidovaná odjinud) — to je informace, kterou potřebuje, ne chyba k opravě
    - `create_cost_statement` per dokument (SVJ, elektřina, …) s `totalAmount` + signed `adjustmentAmount`
+   - `documentRef` každého záznamu ber z `scripts/drive_link.py`, nikdy ho nepiš ručně (viz sekce Doklady)
 6. **Audit trail** — vždy doplň lidsky čitelný `adjustmentNote` ukazující výpočet (proměnné, vzorec, výsledek). Tyto poznámky v MCP slouží jako důkaz proti podkladu — README říká jak, MCP zachycuje co.
 7. **Compute reconciliation** přes MCP `compute_reconciliation`
 8. **Prezentuj user** breakdown (per kind: paid vs cost vs diff) + celkový rozdíl
@@ -110,6 +112,31 @@ Pokud skript neexistuje a potřebuješ matiku → napiš ho jako deterministick�
     ```bash
     pdftotext -layout <pdf> - | grep -nE "Kč|CZK"
     ```
+
+## Doklady (`documentRef`)
+
+Doklad má jít otevřít jedním klikem z webu, a to i z jiného počítače. Proto u souborů, které zná Google Drive for desktop, ukládej odkaz na Drive místo lokální cesty. Hodnotu vyrob skriptem z tohoto skillu:
+
+```bash
+python3 <cesta-k-tomuto-skillu>/scripts/drive_link.py <soubor> [<soubor> ...]
+```
+
+Pro každý soubor vrátí JSON s `documentRef`. Ten zapiš do MCP beze změny.
+
+- `source: "drive"`: odkaz `https://drive.google.com/file/d/<id>/view`. Funguje pro soubory v připojeném "My Drive" i pro složky synchronizované do "Computers".
+- `source: "path"`, `reason: "outside-drive"`: Drive soubor nezná, zůstane absolutní cesta.
+- `source: "path"`, `reason: "pending"`: Drive soubor zná, ale ještě ho nenahrál. Zapiš cestu, řekni to uživateli a po dokončení synchronizace záznam převeď (postup níže).
+
+Idempotence: před `create` porovnávej existující záznamy podle hodnoty ze skriptu, ne podle názvu souboru. Starý záznam s cestou ke stejnému souboru je tentýž doklad, takže ho převeď a nezakládej nový.
+
+Bez přístupu k lokálním souborům (třeba v prohlížeči) skript nespustíš. Doklad pak zapiš tak, jak ho dodal uživatel.
+
+**Převod starých dokladů** (jen na žádost uživatele):
+
+1. Načti záznamy: `cost_statements_list`, `contract_terms_list` pro každou smlouvu a `property_tariffs_list` pro každou nemovitost. Vyber ty, jejichž `documentRef` nezačíná `http`.
+2. Najdi soubor. Relativní cestu hledej ve složce nemovitosti, absolutní ověř, že existuje. Nenalezené vypiš uživateli a přeskoč je.
+3. Spusť `drive_link.py` na nalezené soubory najednou.
+4. Ukaž uživateli tabulku `záznam | stará hodnota | nová hodnota`. Po potvrzení zapiš přes `cost_statements_update`, `contract_terms_update` a `property_tariffs_update` jen řádky se `source: "drive"`. Když konektor `property_tariffs_update` ještě nenabízí, doklady evidenčních listů jen vypiš s novou hodnotou.
 
 ## Period matching pravidlo
 
